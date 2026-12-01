@@ -28,6 +28,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `TSV_COLUMNS` alias, such as `Glob`, `Temp` or `spectral_factor`, to the canonical SolarFarmer name.
   An alias column is left unchanged if the canonical name is already present. An explicit `column_map`
   is applied first.
+- `InverterInput.mppt_index` (API `mpptIndex`) is the optional zero-based index of the MPPT an input is
+  connected to. Inputs of the same inverter that share an index are treated as a single MPPT, which allows
+  strings with different module specifications (mixed modules) on the same MPPT.
 
 ### Changed
 
@@ -40,6 +43,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- `from_solcast()` now accepts Solcast `period_end` timestamps in the legacy form
+  (`2025-04-16T06:00:00.0000000Z`) or with an explicit UTC offset (`2025-04-16T14:00:00+01:30`), and a
+  string index as well as a `DatetimeIndex`. This aligns with upcoming changes in Solcast's API.
 - The `QuadDouble` and `Rack` docstrings now document the corner order: P1 at the low corner, P1→P2 up
   the slope and P1→P4 along the row (SW-low, NW-high, NE-high, SE-low for a south-facing rack), with x
   east, y north and z up. The rack fixtures in `tests/test_models/test_composition.py` used the reverse
