@@ -43,6 +43,13 @@ class InverterInput(SolarFarmerBaseModel):
     fixed_voltage_from_inverter : float or None
         Fixed DC bus voltage (V) assumed at the inverter output when power
         optimizers are in place
+    mppt_index : int or None
+        Optional zero-based index of the MPPT (maximum power point tracker)
+        this input is connected to. Inputs of the same inverter that share an
+        ``mppt_index`` are treated as a single MPPT, which allows strings with
+        different module specifications (mixed modules) to be connected to the
+        same MPPT. Must be set on all inputs of an inverter or on none of them;
+        if ``None`` on all inputs, each input is treated as an independent MPPT
     """
 
     module_specification_id: str = Field(..., alias="moduleSpecificationID", min_length=1)
@@ -56,6 +63,7 @@ class InverterInput(SolarFarmerBaseModel):
     )
     optimizers_per_module: PowerOptimizerOperationType | None = None
     fixed_voltage_from_inverter: float | None = Field(None, ge=0)
+    mppt_index: int | None = Field(None, ge=0)
 
     @model_validator(mode="after")
     def _check_invariants(self) -> InverterInput:
