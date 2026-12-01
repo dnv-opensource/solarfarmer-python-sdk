@@ -1,5 +1,8 @@
 import json
 
+import pytest
+from pydantic import ValidationError
+
 from solarfarmer.models import (
     AuxiliaryLosses,
     DiffuseModel,
@@ -699,3 +702,26 @@ class TestWith3DInverterInputs:
         assert (
             d["inverterInputs"][0]["moduleStrings"][0]["moduleIndexRanges"][0]["mountingID"] == 200
         )
+
+    def test_mppt_index_serialization_and_all_or_none_rule(self) -> None:
+        """mpptIndex is serialized when set; mixing set and unset inputs is rejected."""
+        with_index = lambda idx: InverterInput(  # noqa: E731
+            module_specification_id="mod", mppt_index=idx
+        )
+        inverter = Inverter(
+            inverter_spec_id="Inv",
+            inverter_count=1,
+            inverter_inputs=[with_index(0), with_index(0)],
+        )
+        d = inverter.model_dump(by_alias=True, exclude_none=True)
+        assert [i["mpptIndex"] for i in d["inverterInputs"]] == [0, 0]
+        assert "mpptIndex" not in InverterInput(module_specification_id="mod").model_dump(
+            by_alias=True, exclude_none=True
+        )
+
+        with pytest.raises(ValidationError, match="mppt_index"):
+            Inverter(
+                inverter_spec_id="Inv",
+                inverter_count=1,
+                inverter_inputs=[with_index(0), with_index(None)],
+            )

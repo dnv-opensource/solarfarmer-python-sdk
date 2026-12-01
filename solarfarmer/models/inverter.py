@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from pydantic import Field
+from pydantic import Field, model_validator
 
 from ._base import SolarFarmerBaseModel
 from .inverter_input import InverterInput
@@ -36,3 +36,13 @@ class Inverter(SolarFarmerBaseModel):
     inverter_inputs: list[InverterInput] | None = None
     ac_wiring_ohmic_loss: float = Field(0.0, ge=0, le=1)
     name: str | None = None
+
+    @model_validator(mode="after")
+    def _check_mppt_index_consistency(self) -> Inverter:
+        if self.inverter_inputs:
+            n_set = sum(i.mppt_index is not None for i in self.inverter_inputs)
+            if 0 < n_set < len(self.inverter_inputs):
+                raise ValueError(
+                    "mppt_index must be set on all inverter_inputs of an inverter or on none of them"
+                )
+        return self
