@@ -3077,11 +3077,16 @@
         "in": "header",
         "name": "X-CSRF-Token",
         "type": "apiKey"
+      },
+      "sessionCookie": {
+        "in": "cookie",
+        "name": "access_token",
+        "type": "apiKey"
       }
     }
   },
   "info": {
-    "description": "\nThe **Renewables Component Library** is a curated catalog of approved\nphotovoltaic (PV) component data. It holds PAN files for solar modules and\nOND files for inverters. PV simulation and yield-modelling tools read these\nfiles as inputs.\n\n## Authentication\n\nAll endpoints require a valid bearer token issued by Veracity OIDC. The token\nis read from the `access_token` cookie (set by the SPA after `/auth/login`)\nor the `Authorization: Bearer <token>` header.\n\n> **Want to use _Try it out_ on this page?**\n> &nbsp;&nbsp;**[-> Sign in with Veracity](/auth/login?return_url=/docs)**\n>\n> The docs themselves are public, but a request against a live\n> endpoint needs a valid auth cookie. Click the link above and complete\n> the OIDC flow. You come back here with the cookie set, and every\n> _Try it out_ button on this page then works.\n\n### Using _Try it out_\n\n- **Read endpoints (`GET`):** sign in, click _Try it out_, then _Execute_.\n- **Write endpoints (`POST` / `PUT` / `DELETE`):** sign in first, then:\n  1. Call `GET /auth/csrf` and copy `csrf_token` from the response body.\n  2. On the mutating endpoint, paste that value into the `X-CSRF-Token` header field.\n  3. Click _Execute_. Without the header you get `403 CSRF token missing`.\n- The `access_token` cookie is `HttpOnly`, so it does not appear in `document.cookie`. Confirm it is attached in the browser Network panel.\n\n## Field projection\n\nList and detail endpoints accept an `outputParameter` query parameter, a\ncomma-separated list of field names. Omitting it returns the **full spec**.\nField names are accepted in either `camelCase` or `snake_case`.\n\nFour fields are always included regardless of projection:\n`manufacturer`, `model`, `fileUuid`, `componentId`.\n\n`fileUuid` identifies a single uploaded revision. `componentId` identifies\nthe logical product across all its revisions (and supersessions). Use\n`componentId` to grant access via `/admin/catalog-access`.\n\n```\n# Compact list view (just identifiers)\nGET /catalog/modules?outputParameter=manufacturer,model\n\n# IV-curve parameters (electrical characterization)\nGET /catalog/modules?outputParameter=pNom,isc,voc,imp,vmp\n\n# Temperature coefficients (used for derating in simulation)\nGET /catalog/modules?outputParameter=muIsc,muVocSpec,muPmpReq\n\n# Cell layout + bifaciality\nGET /catalog/modules?outputParameter=nCelS,nCelP,technol,bifacialityFactor\n\n# Inverter efficiency curve + voltage window\nGET /catalog/inverters?outputParameter=efficMax,efficEuro,vMppMin,vMppMax,vAbsMax\n```\n\n## Filtering\n\nList endpoints accept arbitrary `filter.<field>[.<op>]=<value>` query\nparameters. Multiple filters are combined with **AND**.\n\n| Operator | Applies to | Example |\n|---|---|---|\n| `eq` (default) | any field | `filter.manufacturer=Acme` |\n| `contains` | string fields | `filter.model.contains=450W` |\n| `gt`, `gte`, `lt`, `lte` | numeric fields | `filter.pNom.gte=400` |\n\n```\n# Exact match (URL-encode spaces)\nGET /catalog/modules?filter.manufacturer=Acme%20Solar\n\n# Substring match on model name\nGET /catalog/modules?filter.model.contains=450\n\n# Power rating between 400 W and 600 W\nGET /catalog/modules?filter.pNom.gte=400&filter.pNom.lte=600\n\n# Monocrystalline modules above 500 W from a specific manufacturer\nGET /catalog/modules?filter.manufacturer=Acme&filter.technol=mtSiMono&filter.pNom.gte=500\n\n# Only the records the catalog currently publishes\nGET /catalog/modules?filter.lifecycleStatus=published\n\n# Transformerless inverters with at least 4 MPPTs\nGET /catalog/inverters?filter.transfo=Without&filter.nbMppt.gte=4\n```\n\n## Combining filters and projection\n\nFilters and `outputParameter` can be mixed freely:\n\n```\n# 500 W+ modules, return only IV-curve fields\nGET /catalog/modules?filter.pNom.gte=500&outputParameter=pNom,isc,voc,imp,vmp\n```\n\n## Pagination and ordering\n\nUse `take` (default 25, max 10000) with `skip` for pagination, and `orderBy`\nwith `orderDir` (`ASC`/`DESC`) for sorting. The total result count is returned\nalongside the items page.\n\n```\n# Page 3 of 25-item pages, sorted by power rating descending\nGET /catalog/modules?take=25&skip=50&orderBy=pNom&orderDir=DESC\n```\n",
+    "description": "\nThe **Renewables Component Library** is a curated catalog of approved\nphotovoltaic (PV) component data. It holds PAN files for solar modules and\nOND files for inverters. PV simulation and yield-modelling tools read these\nfiles as inputs.\n\n## Authentication\n\nAll endpoints require a valid bearer token issued by Veracity OIDC. The token\nis read from the `access_token` cookie (set by the SPA after `/auth/login`)\nor the `Authorization: Bearer <token>` header.\n\nA write that sends `Authorization: Bearer <token>` and no `access_token` or\n`refresh_token` cookie needs no CSRF token. A write signed in by the cookie\nalso needs the `X-CSRF-Token` header, as the steps below show.\n\n> **Want to use _Try it out_ on this page?**\n> &nbsp;&nbsp;**[-> Sign in with Veracity](/auth/login?return_url=/docs)**\n>\n> The docs themselves are public, but a request against a live\n> endpoint needs a valid auth cookie. Click the link above and complete\n> the OIDC flow. You come back here with the cookie set, and every\n> _Try it out_ button on this page then works.\n\n### Using _Try it out_\n\n- **Read endpoints (`GET`):** sign in, click _Try it out_, then _Execute_.\n- **Write endpoints (`POST` / `PUT` / `DELETE`):** sign in first, then:\n  1. Call `GET /auth/csrf` and copy `csrf_token` from the response body.\n  2. On the mutating endpoint, paste that value into the `X-CSRF-Token` header field.\n  3. Click _Execute_. Without the header you get `403 CSRF token missing`.\n- The `access_token` cookie is `HttpOnly`, so it does not appear in `document.cookie`. Confirm it is attached in the browser Network panel.\n\n## Field projection\n\nList and detail endpoints accept an `outputParameter` query parameter, a\ncomma-separated list of field names. Omitting it returns the **full spec**.\nField names are accepted in either `camelCase` or `snake_case`.\n\nFour fields are always included regardless of projection:\n`manufacturer`, `model`, `fileUuid`, `componentId`.\n\n`fileUuid` identifies a single uploaded revision. `componentId` identifies\nthe logical product across all its revisions (and supersessions). Use\n`componentId` to grant access via `/admin/catalog-access`.\n\n```\n# Compact list view (just identifiers)\nGET /catalog/modules?outputParameter=manufacturer,model\n\n# IV-curve parameters (electrical characterization)\nGET /catalog/modules?outputParameter=pNom,isc,voc,imp,vmp\n\n# Temperature coefficients (used for derating in simulation)\nGET /catalog/modules?outputParameter=muIsc,muVocSpec,muPmpReq\n\n# Cell layout + bifaciality\nGET /catalog/modules?outputParameter=nCelS,nCelP,technol,bifacialityFactor\n\n# Inverter efficiency curve + voltage window\nGET /catalog/inverters?outputParameter=efficMax,efficEuro,vMppMin,vMppMax,vAbsMax\n```\n\n## Filtering\n\nList endpoints accept arbitrary `filter.<field>[.<op>]=<value>` query\nparameters. Multiple filters are combined with **AND**.\n\n| Operator | Applies to | Example |\n|---|---|---|\n| `eq` (default) | any field | `filter.manufacturer=Acme` |\n| `contains` | string fields | `filter.model.contains=450W` |\n| `gt`, `gte`, `lt`, `lte` | numeric fields | `filter.pNom.gte=400` |\n\n```\n# Exact match (URL-encode spaces)\nGET /catalog/modules?filter.manufacturer=Acme%20Solar\n\n# Substring match on model name\nGET /catalog/modules?filter.model.contains=450\n\n# Power rating between 400 W and 600 W\nGET /catalog/modules?filter.pNom.gte=400&filter.pNom.lte=600\n\n# Monocrystalline modules above 500 W from a specific manufacturer\nGET /catalog/modules?filter.manufacturer=Acme&filter.technol=mtSiMono&filter.pNom.gte=500\n\n# Only the records the catalog currently publishes\nGET /catalog/modules?filter.lifecycleStatus=published\n\n# Transformerless inverters with at least 4 MPPTs\nGET /catalog/inverters?filter.transfo=Without&filter.nbMppt.gte=4\n```\n\n## Combining filters and projection\n\nFilters and `outputParameter` can be mixed freely:\n\n```\n# 500 W+ modules, return only IV-curve fields\nGET /catalog/modules?filter.pNom.gte=500&outputParameter=pNom,isc,voc,imp,vmp\n```\n\n## Pagination and ordering\n\nUse `take` (default 25, max 10000) with `skip` for pagination, and `orderBy`\nwith `orderDir` (`ASC`/`DESC`) for sorting. The total result count is returned\nalongside the items page.\n\n```\n# Page 3 of 25-item pages, sorted by power rating descending\nGET /catalog/modules?take=25&skip=50&orderBy=pNom&orderDir=DESC\n```\n",
     "title": "Renewables Component Library API",
     "version": "1.0.0"
   },
@@ -3255,8 +3260,11 @@
         },
         "security": [
           {
-            "bearerAuth": [],
-            "csrfToken": []
+            "bearerAuth": []
+          },
+          {
+            "csrfToken": [],
+            "sessionCookie": []
           }
         ],
         "summary": "Delete a catalog access filter",
@@ -3327,8 +3335,11 @@
         },
         "security": [
           {
-            "bearerAuth": [],
-            "csrfToken": []
+            "bearerAuth": []
+          },
+          {
+            "csrfToken": [],
+            "sessionCookie": []
           }
         ],
         "summary": "Upsert a catalog access filter",
@@ -3406,8 +3417,11 @@
         },
         "security": [
           {
-            "bearerAuth": [],
-            "csrfToken": []
+            "bearerAuth": []
+          },
+          {
+            "csrfToken": [],
+            "sessionCookie": []
           }
         ],
         "summary": "Add a component to a catalog access filter",
@@ -3484,8 +3498,11 @@
         },
         "security": [
           {
-            "bearerAuth": [],
-            "csrfToken": []
+            "bearerAuth": []
+          },
+          {
+            "csrfToken": [],
+            "sessionCookie": []
           }
         ],
         "summary": "Remove a component from a catalog access filter",
@@ -3646,8 +3663,11 @@
         },
         "security": [
           {
-            "bearerAuth": [],
-            "csrfToken": []
+            "bearerAuth": []
+          },
+          {
+            "csrfToken": [],
+            "sessionCookie": []
           }
         ],
         "summary": "Delete a field visibility override",
@@ -3718,8 +3738,11 @@
         },
         "security": [
           {
-            "bearerAuth": [],
-            "csrfToken": []
+            "bearerAuth": []
+          },
+          {
+            "csrfToken": [],
+            "sessionCookie": []
           }
         ],
         "summary": "Upsert a field visibility override",
@@ -3785,8 +3808,11 @@
         },
         "security": [
           {
-            "bearerAuth": [],
-            "csrfToken": []
+            "bearerAuth": []
+          },
+          {
+            "csrfToken": [],
+            "sessionCookie": []
           }
         ],
         "summary": "Delete one endpoint default quota",
@@ -3901,8 +3927,11 @@
         },
         "security": [
           {
-            "bearerAuth": [],
-            "csrfToken": []
+            "bearerAuth": []
+          },
+          {
+            "csrfToken": [],
+            "sessionCookie": []
           }
         ],
         "summary": "Create or replace one endpoint default quota",
@@ -4092,8 +4121,11 @@
         },
         "security": [
           {
-            "bearerAuth": [],
-            "csrfToken": []
+            "bearerAuth": []
+          },
+          {
+            "csrfToken": [],
+            "sessionCookie": []
           }
         ],
         "summary": "Delete per-subject overrides (single-row or bulk-scoped)",
@@ -4173,8 +4205,11 @@
         },
         "security": [
           {
-            "bearerAuth": [],
-            "csrfToken": []
+            "bearerAuth": []
+          },
+          {
+            "csrfToken": [],
+            "sessionCookie": []
           }
         ],
         "summary": "Create or replace one per-subject override",
@@ -6123,8 +6158,11 @@
         },
         "security": [
           {
-            "bearerAuth": [],
-            "csrfToken": []
+            "bearerAuth": []
+          },
+          {
+            "csrfToken": [],
+            "sessionCookie": []
           }
         ],
         "summary": "[Admin] Upload an OND file as a new inverter version",
@@ -7577,8 +7615,11 @@
         },
         "security": [
           {
-            "bearerAuth": [],
-            "csrfToken": []
+            "bearerAuth": []
+          },
+          {
+            "csrfToken": [],
+            "sessionCookie": []
           }
         ],
         "summary": "[Admin] Upload a PAN file as a new module version",
@@ -7728,8 +7769,11 @@
         },
         "security": [
           {
-            "bearerAuth": [],
-            "csrfToken": []
+            "bearerAuth": []
+          },
+          {
+            "csrfToken": [],
+            "sessionCookie": []
           }
         ],
         "summary": "[Admin] Move a version to the next lifecycle status",
@@ -7919,8 +7963,11 @@
         },
         "security": [
           {
-            "bearerAuth": [],
-            "csrfToken": []
+            "bearerAuth": []
+          },
+          {
+            "csrfToken": [],
+            "sessionCookie": []
           }
         ],
         "summary": "[Admin] Return a version under review to its author",
@@ -7984,8 +8031,11 @@
         },
         "security": [
           {
-            "bearerAuth": [],
-            "csrfToken": []
+            "bearerAuth": []
+          },
+          {
+            "csrfToken": [],
+            "sessionCookie": []
           }
         ],
         "summary": "[Admin] Withdraw a served version, moving it to archived",
@@ -8274,8 +8324,11 @@
         },
         "security": [
           {
-            "bearerAuth": [],
-            "csrfToken": []
+            "bearerAuth": []
+          },
+          {
+            "csrfToken": [],
+            "sessionCookie": []
           }
         ],
         "summary": "Provision a new user claims row",
@@ -8330,8 +8383,11 @@
         },
         "security": [
           {
-            "bearerAuth": [],
-            "csrfToken": []
+            "bearerAuth": []
+          },
+          {
+            "csrfToken": [],
+            "sessionCookie": []
           }
         ],
         "summary": "Delete a user's claims row",
@@ -8454,8 +8510,11 @@
         },
         "security": [
           {
-            "bearerAuth": [],
-            "csrfToken": []
+            "bearerAuth": []
+          },
+          {
+            "csrfToken": [],
+            "sessionCookie": []
           }
         ],
         "summary": "Replace a user's claims",
