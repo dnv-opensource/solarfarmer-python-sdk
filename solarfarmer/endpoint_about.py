@@ -17,7 +17,7 @@ def about(version: str | None = None, **kwargs) -> dict:
         SolarFarmer API version selector. Accepted values:
                 - None          : it will use the latest version available
                 - 'latest'      : uses the 'latest' version path
-                - 'vX'          : where X is a positive integer, e.g., 'v5'
+                - 'vX'          : where X is a positive integer, e.g., 'v8'
     **kwargs
         Additional keyword arguments.
     """

@@ -26,7 +26,7 @@ def terminate_calculation(
         API version selector. Accepted values:
         - None          : returns `base_url` as-is
         - 'latest'      : uses the 'latest' version path
-        - 'vX'          : where X is a positive integer, e.g., 'v5'
+        - 'vX'          : where X is a positive integer, e.g., 'v8'
     """
 
     # Build the URL and create Client
